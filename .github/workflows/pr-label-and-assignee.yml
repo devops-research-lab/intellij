@@ -1,8 +1,6 @@
 name: Auto Add Labels and Assignees
 on:
-  pull_request_target:
-    types: ["opened", "reopened", "ready_for_review"]
-
+  push: null
 jobs:
   add_label:
     permissions:
@@ -19,40 +17,20 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - name: Check out code
-        uses: actions/checkout@v4
-      - name: Set Assignees
-        uses: actions/github-script@v7
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          result-encoding: string
-          retries: 3
-          retry-exempt-status-codes: 400,401
-          script: |
-            let issue_number = context.payload.pull_request.number;
-            const labels = (await github.rest.issues.listLabelsOnIssue({
-                issue_number: context.issue.number,
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-              })).data.map(label => label.name);
-            const assignees = [];
-            const labelsToAssignees = {
-              'product: CLion': ['ujohnny'],
-              'product: IntelliJ': ['sellophane'],
-              'product: GoLand': ['iliakondratev'],
-              'product: Android Studio': ['mai93'],
-              'product: PyCharm': ['agluszak']
-            };
-            for (const label of labels) {
-              if (label in labelsToAssignees) {
-                assignees.push(...labelsToAssignees[label]);
-              }
-            }
-            if (assignees.length > 0) {
-              await github.rest.issues.addAssignees({
-                issue_number,
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                assignees
-              });
-            }
+    - name: Check out code
+      uses: actions/checkout@v4
+    - name: Set Assignees
+      uses: actions/github-script@v7
+      with:
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        result-encoding: string
+        retries: 3
+        retry-exempt-status-codes: 400,401
+        script: "let issue_number = context.payload.pull_request.number;\nconst labels = (await github.rest.issues.listLabelsOnIssue({\n\
+          \    issue_number: context.issue.number,\n    owner: context.repo.owner,\n    repo: context.repo.repo,\n\
+          \  })).data.map(label => label.name);\nconst assignees = [];\nconst labelsToAssignees = {\n\
+          \  'product: CLion': ['ujohnny'],\n  'product: IntelliJ': ['sellophane'],\n  'product: GoLand':\
+          \ ['iliakondratev'],\n  'product: Android Studio': ['mai93'],\n  'product: PyCharm': ['agluszak']\n\
+          };\nfor (const label of labels) {\n  if (label in labelsToAssignees) {\n    assignees.push(...labelsToAssignees[label]);\n\
+          \  }\n}\nif (assignees.length > 0) {\n  await github.rest.issues.addAssignees({\n    issue_number,\n\
+          \    owner: context.repo.owner,\n    repo: context.repo.repo,\n    assignees\n  });\n}\n"
